@@ -11,6 +11,7 @@ from core.job_store import JobStatus, get_job, set_completed, set_failed, update
 from core.logger import get_logger
 from generators.markdown_generator import MarkdownWriter
 from generators.pdf_generator import markdown_to_pdf
+from services.image_extractor import ImageRecord, extract_images_from_pdf
 from services.ocr_client import ocr_client
 from services.preprocessor import _round_to_multiple, _to_jpeg_bytes, count_pages, preprocess_pages
 
@@ -83,12 +84,22 @@ async def process_job(job_id: str, file_path: Path) -> None:
         output_dir = settings.output_dir / job_id
         output_dir.mkdir(parents=True, exist_ok=True)
 
+        # ── 2. Extract embedded raster images from PDF (non-blocking) ──────────
+        image_manifest: dict[int, list[ImageRecord]] = {}
+        if file_path.suffix.lower() == ".pdf":
+            logger.info(f"[{job_id}] Extracting embedded images…")
+            image_manifest = await asyncio.to_thread(
+                extract_images_from_pdf, file_path, output_dir
+            )
+            logger.info(f"[{job_id}] Image manifest: {sum(len(v) for v in image_manifest.values())} image(s) on {len(image_manifest)} page(s)")
+
         with MarkdownWriter(
             source_stem,
             output_dir,
             source_filename=job["filename"],
             model=settings.ollama_model,
             total_pages=total,
+            image_manifest=image_manifest,
         ) as writer:
             idx = 0
             # Drive the sync generator one step at a time via run_in_executor so

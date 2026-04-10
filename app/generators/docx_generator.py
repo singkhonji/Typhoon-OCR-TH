@@ -11,7 +11,7 @@ from pathlib import Path
 from bs4 import BeautifulSoup
 from docx import Document
 from docx.oxml.ns import qn
-from docx.shared import Pt
+from docx.shared import Inches, Pt
 
 from core.logger import get_logger
 
@@ -114,6 +114,7 @@ def _add_html_table(doc: Document, html: str) -> None:
 def markdown_to_docx(md_path: Path, docx_path: Path) -> None:
     """Convert a Markdown file to a DOCX file with Noto Sans Thai as default font."""
     doc = Document()
+    md_dir = md_path.parent   # used to resolve relative image paths
 
     # Apply Noto Sans Thai to all built-in styles
     for style_name in ("Normal", "Heading 1", "Heading 2", "Heading 3",
@@ -184,6 +185,54 @@ def markdown_to_docx(md_path: Path, docx_path: Path) -> None:
         if stripped in ("---", "***", "___"):
             doc.add_paragraph("─" * 40)
             i += 1
+            continue
+
+        # ── Inline image: ![alt](relative/path.ext) ───────────────────────────
+        img_match = re.match(r"^!\[([^\]]*)\]\(([^)]+)\)\s*$", stripped)
+        if img_match:
+            alt_text = img_match.group(1)
+            rel_path = img_match.group(2)
+            abs_img = (md_dir / rel_path).resolve()
+            if abs_img.exists():
+                try:
+                    doc.add_picture(str(abs_img), width=Inches(5.5))
+                except Exception as exc:
+                    logger.warning(f"Could not embed image {abs_img}: {exc}")
+                    p = doc.add_paragraph(f"[รูปภาพ: {alt_text}]")
+                    for run in p.runs:
+                        _set_run_font(run)
+                        run.italic = True
+            else:
+                logger.warning(f"Image not found: {abs_img}")
+                p = doc.add_paragraph(f"[รูปภาพไม่พบ: {alt_text}]")
+                for run in p.runs:
+                    _set_run_font(run)
+                    run.italic = True
+            i += 1
+            continue
+
+        # ── <figure> block — contains Thai description; skip to </figure> ──────
+        if re.match(r"<figure>", stripped, re.IGNORECASE):
+            figure_lines = [stripped]
+            if not re.search(r"</figure>", stripped, re.IGNORECASE):
+                i += 1
+                while i < len(lines):
+                    figure_lines.append(lines[i].strip())
+                    if re.search(r"</figure>", lines[i], re.IGNORECASE):
+                        i += 1
+                        break
+                    i += 1
+            else:
+                i += 1
+            # Write the text description as a small italic caption (no image tag)
+            # This covers vector-only figures where no raster image was extracted.
+            inner = re.sub(r"</?figure>", "", "\n".join(figure_lines), flags=re.IGNORECASE).strip()
+            if inner:
+                p = doc.add_paragraph(inner)
+                for run in p.runs:
+                    _set_run_font(run)
+                    run.italic = True
+                    run.font.size = Pt(9)
             continue
 
         # ── Empty line ─────────────────────────────────────────────────────────
