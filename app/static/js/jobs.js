@@ -93,6 +93,10 @@
                 download class="text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-1 rounded-full transition">
                ⬇ ดาวน์โหลด .pdf
              </a>
+             <a href="/api/jobs/${job.job_id}/download?fmt=zip"
+                download class="text-xs bg-emerald-100 hover:bg-emerald-200 text-emerald-700 px-3 py-1 rounded-full transition font-medium">
+               📦 ดาวน์โหลด .zip (md + รูป)
+             </a>
            </div>`
         : ''}
       ${job.status === 'failed' && job.error
