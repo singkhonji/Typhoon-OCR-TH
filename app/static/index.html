@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thai OCR — Typhoon OCR 1.5</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+          onload="window._katexReady = true"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.0/marked.min.js"></script>
+  <link rel="stylesheet" href="/static/css/main.css" />
+</head>
+<body class="bg-gray-100 min-h-screen font-sans">
+
+  <!-- ── Top bar ──────────────────────────────────────────────────────────── -->
+  <header class="bg-white shadow-sm sticky top-0 z-10">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span class="text-2xl">📄</span>
+        <div>
+          <h1 class="text-lg font-bold text-gray-800 leading-tight">Thai / English OCR</h1>
+          <p class="text-xs text-gray-500">Typhoon OCR 1.5 · Ollama · LibreOffice PDF</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 text-sm">
+        <span id="ollama-dot" class="w-2.5 h-2.5 rounded-full bg-gray-300"></span>
+        <span id="ollama-label" class="text-gray-500">กำลังเชื่อมต่อ…</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- ── Upload zone ──────────────────────────────────────────────────── -->
+    <section class="bg-white rounded-xl shadow-sm p-6">
+      <h2 class="text-base font-semibold text-gray-700 mb-4">อัปโหลดเอกสาร</h2>
+      <div id="drop-zone"
+           class="drop-zone border-2 border-dashed border-blue-300 rounded-lg p-10
+                  text-center cursor-pointer transition hover:border-blue-500 hover:bg-blue-50">
+        <p class="text-4xl mb-2">☁️</p>
+        <p class="text-gray-600 font-medium">ลากไฟล์มาวางที่นี่ หรือคลิกเพื่อเลือกไฟล์</p>
+        <p class="text-xs text-gray-400 mt-1">รองรับ: PDF, PNG, JPG, JPEG, TIFF, WebP · สูงสุด 100 MB</p>
+        <input type="file" id="file-input" class="hidden"
+               accept=".pdf,.png,.jpg,.jpeg,.tiff,.tif,.webp" multiple />
+      </div>
+      <div id="upload-error" class="hidden mt-3 text-sm text-red-600 bg-red-50 rounded p-2"></div>
+    </section>
+
+    <!-- ── Job queue ────────────────────────────────────────────────────── -->
+    <section id="jobs-section" class="bg-white rounded-xl shadow-sm p-6 hidden">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-base font-semibold text-gray-700">คิวงาน</h2>
+        <button id="clear-done-btn"
+                class="text-xs text-gray-400 hover:text-gray-600 transition">
+          ล้างงานที่เสร็จแล้ว
+        </button>
+      </div>
+      <div id="jobs-list" class="space-y-3"></div>
+    </section>
+
+    <!-- ── Viewer ────────────────────────────────────────────────────────── -->
+    <section id="viewer-section" class="bg-white rounded-xl shadow-sm p-6 hidden">
+      <div class="flex items-center justify-between mb-4">
+        <h2 id="viewer-title" class="text-base font-semibold text-gray-700">ผลลัพธ์</h2>
+        <button id="viewer-close" class="text-xs text-gray-400 hover:text-gray-600 transition">✕ ปิด</button>
+      </div>
+      <div id="viewer-content"
+           class="prose prose-sm max-w-none overflow-auto rounded-lg bg-gray-50 p-4
+                  border border-gray-200 min-h-48 max-h-[60vh] text-sm leading-relaxed">
+        <p class="text-gray-400">กำลังโหลด…</p>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="/static/js/upload.js"></script>
+  <script src="/static/js/jobs.js"></script>
+  <script src="/static/js/viewer.js"></script>
+  <script>
+    // Start polling Ollama status
+    checkOllamaStatus();
+    setInterval(checkOllamaStatus, 10000);
+
+    async function checkOllamaStatus() {
+      const dot   = document.getElementById('ollama-dot');
+      const label = document.getElementById('ollama-label');
+      try {
+        const res  = await fetch('/api/ollama/status');
+        const data = await res.json();
+        if (data.status === 'ok') {
+          dot.className   = 'w-2.5 h-2.5 rounded-full bg-green-500';
+          const model     = data.models?.[0] ?? 'Ollama';
+          label.textContent = model;
+          label.className = 'text-green-700 text-sm';
+        } else {
+          throw new Error(data.detail);
+        }
+      } catch (e) {
+        dot.className   = 'w-2.5 h-2.5 rounded-full bg-red-500';
+        label.textContent = 'Ollama ไม่ตอบสนอง';
+        label.className = 'text-red-600 text-sm';
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+services:
+  web:
+    build: .
+    container_name: thai-ocr-web
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./uploads:/app/uploads
+      - ./outputs:/app/outputs
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # allows container → host Ollama
+    environment:
+      - OLLAMA_URL=http://host.docker.internal:11434
+      - OLLAMA_MODEL=scb10x/typhoon-ocr1.5-3b
+    restart: unless-stopped

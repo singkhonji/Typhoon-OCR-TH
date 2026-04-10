@@ -1,0 +1,59 @@
+/* Thai OCR — custom styles */
+
+/* Drop zone drag-over highlight */
+.drop-zone.drag-over {
+  border-color: #2563eb;
+  background-color: #eff6ff;
+}
+
+/* Progress bar animation */
+@keyframes progress-pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.6; }
+}
+.progress-animate {
+  animation: progress-pulse 1.5s ease-in-out infinite;
+}
+
+/* Prose overrides for markdown viewer */
+.prose table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.85rem;
+}
+.prose table th,
+.prose table td {
+  border: 1px solid #d1d5db;
+  padding: 0.4rem 0.7rem;
+  text-align: left;
+}
+.prose table thead { background: #f3f4f6; }
+.prose table tbody tr:nth-child(even) { background: #f9fafb; }
+
+/* KaTeX display blocks */
+.katex-display {
+  overflow-x: auto;
+  padding: 0.5rem 0;
+}
+
+/* Code blocks */
+.prose pre {
+  background: #1e293b;
+  color: #e2e8f0;
+  padding: 1rem;
+  border-radius: 0.5rem;
+  overflow-x: auto;
+  font-size: 0.8rem;
+}
+.prose code {
+  background: #f1f5f9;
+  padding: 0.1rem 0.3rem;
+  border-radius: 0.2rem;
+  font-size: 0.85em;
+}
+
+/* Job card status badges */
+.badge-pending    { @apply bg-yellow-100 text-yellow-700; }
+.badge-processing { @apply bg-blue-100 text-blue-700; }
+.badge-completed  { @apply bg-green-100 text-green-700; }
+.badge-failed     { @apply bg-red-100 text-red-700; }
