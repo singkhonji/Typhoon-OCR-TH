@@ -1,0 +1,52 @@
+[
+  {
+    "id": "TC001",
+    "title": "health_check_api_returns_service_status",
+    "description": "Verify that GET /api/health returns HTTP 200 with JSON {\"status\": \"ok\"} indicating the service is healthy."
+  },
+  {
+    "id": "TC002",
+    "title": "ollama_status_api_returns_models_and_status",
+    "description": "Verify that GET /api/ollama/status returns HTTP 200 with JSON containing status 'ok' and a list of available OCR models when Ollama service is reachable, and returns status 'error' with detail when unreachable."
+  },
+  {
+    "id": "TC003",
+    "title": "upload_api_accepts_valid_pdf_and_image_files_and_starts_job",
+    "description": "Verify that POST /api/upload accepts valid PDF or image files with specified output formats, returns HTTP 202 with job details including job_id, status 'pending', filename, and output_formats, and that the job progresses to 'processing' and eventually 'completed' status."
+  },
+  {
+    "id": "TC004",
+    "title": "upload_api_rejects_unsupported_file_types",
+    "description": "Verify that POST /api/upload with unsupported file types (e.g., .txt) returns HTTP 400 with an appropriate error message indicating unsupported file type or invalid format."
+  },
+  {
+    "id": "TC005",
+    "title": "upload_api_rejects_files_exceeding_size_limit",
+    "description": "Verify that POST /api/upload with files larger than 100MB returns HTTP 413 with an error message indicating the file is too large."
+  },
+  {
+    "id": "TC006",
+    "title": "job_management_api_lists_all_jobs_ordered_newest_first",
+    "description": "Verify that GET /api/jobs returns HTTP 200 with a list of job metadata ordered by creation time descending (newest first)."
+  },
+  {
+    "id": "TC007",
+    "title": "job_management_api_returns_job_details_or_404",
+    "description": "Verify that GET /api/jobs/{job_id} returns HTTP 200 with full job details when the job exists, and HTTP 404 when the job_id does not exist."
+  },
+  {
+    "id": "TC008",
+    "title": "job_management_api_returns_job_status_or_404",
+    "description": "Verify that GET /api/jobs/{job_id}/status returns HTTP 200 with lightweight job status including job_id, status, filename, total_pages, completed_pages, error, and output_formats when job exists, and HTTP 404 when job_id does not exist."
+  },
+  {
+    "id": "TC009",
+    "title": "download_api_returns_output_files_for_completed_jobs",
+    "description": "Verify that GET /api/jobs/{job_id}/download?fmt={md|pdf|docx|zip} returns HTTP 200 with the correct file stream and content type when the job status is 'completed' and the requested format is available."
+  },
+  {
+    "id": "TC010",
+    "title": "download_api_handles_incomplete_or_missing_jobs",
+    "description": "Verify that GET /api/jobs/{job_id}/download returns HTTP 400 with 'Job not completed yet' if the job is still processing, and HTTP 404 if the job does not exist or output file is missing."
+  }
+]

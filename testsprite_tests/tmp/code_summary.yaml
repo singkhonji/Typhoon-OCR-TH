@@ -1,0 +1,115 @@
+version: "2"
+type: backend
+tech_stack:
+  - language: Python 3.11
+  - framework: FastAPI 0.115+ with Uvicorn
+  - database: SQLite3 (jobs.db via core/job_store.py)
+  - other: Ollama (Typhoon OCR 1.5), Pillow, OpenCV, pdf2image, python-docx, LibreOffice headless, PyMuPDF, pdfplumber, aiofiles, httpx
+features:
+  - name: Health Check API
+    description: Basic health and Ollama connectivity checks
+    files:
+      - app/api/routes_health.py
+    endpoints:
+      - method: GET
+        path: /api/health
+        description: Returns basic service health status
+        auth_required: false
+        response_schema:
+          "200": "{status: ok}"
+      - method: GET
+        path: /api/ollama/status
+        description: Check if Ollama service is reachable and list available models
+        auth_required: false
+        response_schema:
+          "200": "{status: ok|error, models: string[], detail?: string}"
+
+  - name: File Upload & OCR Job Creation
+    description: Upload PDF or image files and start asynchronous OCR processing pipeline
+    files:
+      - app/api/routes_upload.py
+      - app/services/orchestrator.py
+      - app/core/job_store.py
+    endpoints:
+      - method: POST
+        path: /api/upload
+        description: Upload a document (PDF/image) and start background OCR job
+        auth_required: false
+        request_schema:
+          body:
+            file: binary (multipart/form-data)
+            output_formats: string (comma-separated, e.g. "md,pdf,docx")
+        response_schema:
+          "202": "{job_id: string, status: pending, filename: string, output_formats: string[]}"
+          "400": "Unsupported file type or invalid format"
+          "413": "File too large (limit 100MB)"
+    depends_on:
+      - Job Management API
+
+  - name: Job Management API
+    description: Query job status and list all OCR processing jobs
+    files:
+      - app/api/routes_jobs.py
+      - app/core/job_store.py
+    endpoints:
+      - method: GET
+        path: /api/jobs
+        description: List all jobs ordered by creation time (newest first)
+        auth_required: false
+        response_schema:
+          "200": "Job[]"
+      - method: GET
+        path: /api/jobs/{job_id}
+        description: Get full details of a specific job
+        auth_required: false
+        response_schema:
+          "200": "Job"
+          "404": "Job not found"
+      - method: GET
+        path: /api/jobs/{job_id}/status
+        description: Lightweight status poll for a job (job_id, status, filename, total_pages, completed_pages, error, output_formats)
+        auth_required: false
+        response_schema:
+          "200": "{job_id, status, filename, total_pages, completed_pages, error, output_formats}"
+          "404": "Job not found"
+
+  - name: Download & Preview API
+    description: Download completed OCR output files in various formats or preview markdown
+    files:
+      - app/api/routes_download.py
+    endpoints:
+      - method: GET
+        path: /api/jobs/{job_id}/download
+        description: Download output file in md, pdf, docx, or zip (md + images) format
+        auth_required: false
+        request_schema:
+          query:
+            fmt: string (md|pdf|docx|zip, default md)
+        response_schema:
+          "200": "File stream (text/markdown, application/pdf, application/vnd.openxmlformats-officedocument.wordprocessingml.document, application/zip)"
+          "400": "Job not completed yet"
+          "404": "Job not found or output file missing"
+      - method: GET
+        path: /api/jobs/{job_id}/preview
+        description: Stream raw markdown content for in-browser rendering
+        auth_required: false
+        response_schema:
+          "200": "Plain text markdown content"
+          "400": "Job not completed yet"
+          "404": "Job not found or markdown file missing"
+    depends_on:
+      - Job Management API
+
+known_limitations:
+  - issue: No authentication or authorization on any endpoint
+    location: app/api/
+    impact: All endpoints are publicly accessible without credentials
+  - issue: Output formats silently fallback to md+pdf if all provided formats are invalid
+    location: app/api/routes_upload.py
+    impact: Users may not receive an error when specifying invalid formats
+  - issue: Ollama OCR model must be running externally on host (host.docker.internal:11434)
+    location: app/core/config.py
+    impact: Upload and OCR processing will fail if Ollama is not reachable
+  - issue: Download endpoint returns 400 (not 202/409) for in-progress jobs
+    location: app/api/routes_download.py
+    impact: Clients must handle 400 as "not ready" rather than an actual error

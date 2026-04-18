@@ -49,6 +49,7 @@
     const pct      = total > 0 ? Math.round((done / total) * 100) : 0;
     const isBusy   = ['pending', 'processing'].includes(job.status);
     const isOk     = job.status === 'completed';
+    const fmts     = Array.isArray(job.output_formats) ? job.output_formats : ['md', 'pdf'];
     card.dataset.status = job.status;
 
     const statusLabel = {
@@ -85,18 +86,26 @@
                      class="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-3 py-1 rounded-full transition">
                👁 Preview
              </button>
+             ${fmts.includes('md') ? `
              <a href="/api/jobs/${job.job_id}/download?fmt=md"
                 download class="text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-1 rounded-full transition">
                ⬇ ดาวน์โหลด .md
-             </a>
+             </a>` : ''}
+             ${fmts.includes('docx') ? `
+             <a href="/api/jobs/${job.job_id}/download?fmt=docx"
+                download class="text-xs bg-blue-100 hover:bg-blue-200 text-blue-700 px-3 py-1 rounded-full transition">
+               ⬇ ดาวน์โหลด .docx
+             </a>` : ''}
+             ${fmts.includes('pdf') ? `
              <a href="/api/jobs/${job.job_id}/download?fmt=pdf"
                 download class="text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-1 rounded-full transition">
                ⬇ ดาวน์โหลด .pdf
-             </a>
+             </a>` : ''}
+             ${fmts.includes('md') ? `
              <a href="/api/jobs/${job.job_id}/download?fmt=zip"
                 download class="text-xs bg-emerald-100 hover:bg-emerald-200 text-emerald-700 px-3 py-1 rounded-full transition font-medium">
                📦 ดาวน์โหลด .zip (md + รูป)
-             </a>
+             </a>` : ''}
            </div>`
         : ''}
       ${job.status === 'failed' && job.error

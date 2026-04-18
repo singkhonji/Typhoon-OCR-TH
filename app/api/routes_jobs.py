@@ -35,4 +35,5 @@ async def get_job_status(job_id: str):
         "total_pages": job["total_pages"],
         "completed_pages": job["completed_pages"],
         "error": job["error"],
+        "output_formats": job.get("output_formats") or ["md", "pdf"],
     }

@@ -15,9 +15,9 @@ router = APIRouter(tags=["download"])
 @router.get("/jobs/{job_id}/download")
 async def download_file(
     job_id: str,
-    fmt: str = Query("md", pattern="^(md|pdf|zip)$"),
+    fmt: str = Query("md", pattern="^(md|pdf|docx|zip)$"),
 ):
-    """Download the .md or .pdf output for a completed job."""
+    """Download the .md, .pdf, .docx, or .zip output for a completed job."""
     job = get_job(job_id)
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
@@ -33,6 +33,9 @@ async def download_file(
     elif fmt == "pdf":
         path = job.get("output_pdf_path")
         media_type = "application/pdf"
+    elif fmt == "docx":
+        path = job.get("output_docx_path")
+        media_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     else:  # zip
         return _build_zip_response(job)
 
